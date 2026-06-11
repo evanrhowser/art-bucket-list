@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>The Collection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --paper:#EAE6DC; --paper-2:#E3DECF; --card:#FBFAF6;
+    --ink:#1A1A17; --ink-soft:#46433C; --muted:#837C70;
+    --hair:#D7D1C3; --hair-soft:#E4DFD2;
+    --accent:#1F3D4C; --accent-deep:#142A35; --accent-tint:#E6EAEB;
+    --brass:#A8812E; --brass-soft:#CBA552;
+    --danger:#7A2E2E;
+    --serif:"Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --sans:"Inter", system-ui, -apple-system, sans-serif;
+    --shadow:0 1px 2px rgba(26,26,23,.04), 0 8px 24px -16px rgba(26,26,23,.22);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper); color:var(--ink); font-family:var(--sans);
+    font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit}
+  input,select,textarea{font-family:inherit; font-size:15px; color:var(--ink)}
+  ::selection{background:var(--accent); color:#fff}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important; transition:none!important}}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 18px}
+
+  /* ---- Masthead ---- */
+  header.masthead{border-bottom:1px solid var(--hair); background:var(--paper); position:sticky; top:0; z-index:30}
+  .masthead-inner{padding:16px 18px 12px; max-width:1080px; margin:0 auto}
+  .eyebrow{font-size:11px; letter-spacing:.32em; text-transform:uppercase; color:var(--accent); font-weight:600}
+  .title-row{display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap}
+  h1.app-title{font-family:var(--serif); font-weight:600; font-size:clamp(28px,7vw,44px); line-height:1; margin:4px 0 0; letter-spacing:.01em}
+  .head-right{display:flex; flex-direction:column; align-items:flex-end; gap:7px}
+  .save-state{font-size:11px; color:var(--muted); letter-spacing:.04em; white-space:nowrap}
+  .save-state b{color:var(--accent); font-weight:600}
+
+  /* profile pill */
+  .who-pill{display:inline-flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--hair);
+    border-radius:22px; padding:5px 10px 5px 7px; font-size:13px; color:var(--ink-soft); transition:border-color .12s}
+  .who-pill:hover{border-color:var(--accent)}
+  .who-pill .who-label{font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+  .avatar{width:22px; height:22px; border-radius:50%; color:#fff; font-size:11px; font-weight:600; display:grid; place-items:center; letter-spacing:.02em}
+  .who-pill .caret{color:var(--muted); font-size:11px}
+
+  /* tabs */
+  .tabs{display:flex; margin-top:14px; border-bottom:1px solid var(--hair)}
+  .tab{font-size:13px; letter-spacing:.04em; color:var(--muted); font-weight:500; padding:10px 2px; margin-right:28px;
+    border-bottom:2px solid transparent; transition:color .15s, border-color .15s; display:flex; align-items:center; gap:8px}
+  .tab .count{font-size:11px; color:var(--muted); background:var(--paper-2); border-radius:20px; padding:1px 8px; font-variant-numeric:tabular-nums}
+  .tab[aria-selected="true"]{color:var(--ink); border-color:var(--accent)}
+  .tab[aria-selected="true"] .count{background:var(--accent-tint); color:var(--accent)}
+  .tab:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:3px}
+
+  /* stat strip */
+  .stats{display:flex; gap:22px; flex-wrap:wrap; padding:16px 0 6px; border-bottom:1px solid var(--hair-soft)}
+  .stat .n{font-family:var(--serif); font-size:26px; font-weight:600; line-height:1}
+  .stat .l{font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin-top:3px}
+  .stat .l.brass{color:var(--brass)}
+
+  /* toolbar */
+  .toolbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:16px 0 8px}
+  .search{position:relative; flex:1 1 220px; min-width:170px}
+  .search input{width:100%; padding:9px 12px 9px 34px; background:var(--card); border:1px solid var(--hair); border-radius:9px; outline:none}
+  .search input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-tint)}
+  .search svg{position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--muted)}
+  select.control{padding:9px 30px 9px 12px; background:var(--card); border:1px solid var(--hair); border-radius:9px; outline:none; color:var(--ink-soft); appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23837C70' stroke-width='1.6' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center}
+  select.control:focus{border-color:var(--accent)}
+  .btn-add{background:var(--accent); color:#fff; padding:9px 16px; border-radius:9px; font-size:13.5px; font-weight:500; letter-spacing:.02em; display:flex; align-items:center; gap:7px; transition:background .15s; white-space:nowrap}
+  .btn-add:hover{background:var(--accent-deep)}
+  .btn-add:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+
+  /* view toggle (bucket) */
+  .viewtoggle{display:inline-flex; background:var(--card); border:1px solid var(--hair); border-radius:9px; padding:3px; margin:4px 0 2px}
+  .viewtoggle button{font-size:12.5px; letter-spacing:.03em; color:var(--muted); padding:6px 14px; border-radius:7px; display:flex; align-items:center; gap:6px}
+  .viewtoggle button.on{background:var(--accent); color:#fff}
+
+  /* facets */
+  .facets{display:flex; gap:8px; flex-wrap:wrap; padding:6px 0}
+  .facet{font-size:12.5px; color:var(--ink-soft); background:var(--card); border:1px solid var(--hair); border-radius:20px; padding:5px 11px; display:inline-flex; align-items:center; gap:6px; transition:border-color .12s, background .12s}
+  .facet:hover{border-color:var(--accent)}
+  .facet.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .facet .x{font-size:14px; line-height:1; opacity:.8}
+  .facet.toggle.on{background:var(--brass); border-color:var(--brass); color:#fff}
+  .clear-all{font-size:12px; color:var(--accent); text-decoration:underline; text-underline-offset:2px; align-self:center}
+
+  main{padding:12px 0 60px}
+  .group-label{font-family:var(--serif); font-size:21px; font-weight:600; margin:26px 0 12px; display:flex; align-items:baseline; gap:10px; color:var(--ink)}
+  .group-label:first-child{margin-top:6px}
+  .group-label .gcount{font-family:var(--sans); font-size:11px; letter-spacing:.1em; color:var(--muted)}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:16px}
+
+  /* wall-label card */
+  .label-card{background:var(--card); border:1px solid var(--hair); border-radius:3px; border-top:3px solid var(--brass); padding:18px 18px 14px; position:relative; box-shadow:var(--shadow); display:flex; flex-direction:column; transition:transform .14s, box-shadow .14s}
+  .label-card:hover{transform:translateY(-2px); box-shadow:0 2px 4px rgba(26,26,23,.05),0 16px 30px -18px rgba(26,26,23,.3)}
+  .label-card.flash{animation:flash 1.2s ease}
+  @keyframes flash{0%{box-shadow:0 0 0 3px var(--brass-soft)}100%{box-shadow:var(--shadow)}}
+  .lc-title{font-family:var(--serif); font-style:italic; font-weight:600; font-size:23px; line-height:1.15; margin:0; color:var(--ink); padding-right:36px}
+  .lc-artist{font-size:11.5px; letter-spacing:.13em; text-transform:uppercase; color:var(--accent); font-weight:600; margin-top:7px}
+  .lc-meta{font-size:13px; color:var(--ink-soft); margin-top:5px; line-height:1.45}
+  .lc-meta .dot{color:var(--hair); margin:0 6px}
+  .lc-venue{font-size:12.5px; color:var(--muted); margin-top:8px; display:flex; align-items:flex-start; gap:6px; line-height:1.4}
+  .lc-venue svg{flex:none; margin-top:2px; color:var(--brass)}
+  .lc-note{font-size:13px; color:var(--ink-soft); font-style:italic; margin-top:11px; padding-top:11px; border-top:1px dashed var(--hair); line-height:1.5}
+  .lc-note .by{font-style:normal; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); display:block; margin-bottom:3px}
+  .lc-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
+  .tag-chip{font-size:11px; letter-spacing:.04em; color:var(--accent); background:var(--accent-tint); border-radius:4px; padding:2px 8px; cursor:pointer}
+  .tag-chip:hover{background:var(--accent); color:#fff}
+
+  /* favourites */
+  .swatch{width:8px; height:8px; border-radius:50%; display:inline-block}
+  .icon-btn.heart{--fillv:transparent; color:var(--muted)}
+  .icon-btn.heart:hover{color:var(--brass)}
+  .icon-btn.heart.on{--fillv:var(--brass); color:var(--brass)}
+  .other-favs{display:flex; flex-wrap:wrap; gap:10px; margin-top:11px}
+  .ofav{font-size:11px; letter-spacing:.04em; font-weight:500; display:inline-flex; align-items:center; gap:3px}
+  .fav-btn{display:inline-flex; align-items:center; gap:8px; --fillv:transparent; color:var(--ink-soft); border:1px solid var(--hair); background:var(--card); border-radius:9px; padding:9px 15px; font-size:13.5px; font-weight:500; transition:.12s}
+  .fav-btn:hover{border-color:var(--brass); color:var(--brass)}
+  .fav-btn.on{--fillv:var(--brass); color:#fff; background:var(--brass); border-color:var(--brass)}
+
+  .lc-actions{position:absolute; top:13px; right:13px; display:flex; gap:2px}
+  .icon-btn{width:30px; height:30px; border-radius:7px; display:grid; place-items:center; color:var(--muted); transition:background .12s,color .12s}
+  .icon-btn:hover{background:var(--paper-2); color:var(--ink)}
+  .icon-btn.danger:hover{color:var(--danger)}
+  .icon-btn:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
+  .seen-btn{margin-top:14px; align-self:flex-start; font-size:12.5px; font-weight:500; letter-spacing:.03em; color:var(--accent); border:1px solid var(--accent); border-radius:8px; padding:7px 13px; display:inline-flex; align-items:center; gap:7px; transition:background .12s,color .12s}
+  .seen-btn:hover{background:var(--accent); color:#fff}
+  .lc-foot{margin-top:auto}
+  .added-line{font-size:10.5px; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; margin-top:12px}
+
+  /* map */
+  #mapEl{height:460px; width:100%; border:1px solid var(--hair); border-radius:6px; background:var(--paper-2); margin-top:8px}
+  .leaflet-container{font-family:var(--sans); background:var(--paper-2)}
+  .pin{background:var(--brass); color:#fff; border:2px solid #fff; border-radius:50% 50% 50% 2px; width:30px; height:30px; transform:rotate(45deg); box-shadow:0 3px 8px -2px rgba(0,0,0,.5); display:grid; place-items:center}
+  .pin span{transform:rotate(-45deg); font-size:12px; font-weight:600; font-family:var(--sans)}
+  .leaflet-popup-content-wrapper{border-radius:6px; box-shadow:var(--shadow)}
+  .pop h4{font-family:var(--serif); font-size:18px; margin:0 0 2px; font-weight:600}
+  .pop .psub{font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:8px}
+  .pop ul{list-style:none; margin:0 0 10px; padding:0; max-height:150px; overflow:auto}
+  .pop li{font-size:13px; padding:3px 0; border-bottom:1px solid var(--hair-soft); line-height:1.3}
+  .pop li i{color:var(--ink-soft)}
+  .pop li small{color:var(--muted)}
+  .pop .pbtn{font-size:12px; color:#fff; background:var(--accent); border-radius:7px; padding:6px 12px; width:100%}
+  .map-note{font-size:12px; color:var(--muted); margin-top:10px; line-height:1.5}
+  .map-note b{color:var(--ink-soft); font-weight:600}
+  .unplaced{margin-top:8px; font-size:12.5px; color:var(--ink-soft)}
+  .unplaced .uc{display:inline-block; background:var(--paper-2); border-radius:5px; padding:2px 8px; margin:3px 4px 0 0}
+
+  /* empty */
+  .empty{text-align:center; padding:60px 20px; max-width:460px; margin:0 auto}
+  .empty .frame{width:64px; height:64px; margin:0 auto 18px; border:2px solid var(--brass); border-radius:3px; display:grid; place-items:center; color:var(--brass)}
+  .empty h2{font-family:var(--serif); font-weight:600; font-size:27px; margin:0 0 8px}
+  .empty p{color:var(--muted); margin:0 0 22px; line-height:1.6}
+  .empty .row{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+  .btn-ghost{border:1px solid var(--hair); background:var(--card); padding:9px 16px; border-radius:9px; font-size:13.5px; color:var(--ink-soft)}
+  .btn-ghost:hover{border-color:var(--accent); color:var(--accent)}
+
+  /* modal */
+  .overlay{position:fixed; inset:0; background:rgba(20,20,17,.45); backdrop-filter:blur(3px); display:none; align-items:flex-start; justify-content:center; z-index:50; padding:24px 14px; overflow:auto}
+  .overlay.open{display:flex}
+  .modal{background:var(--paper); border-radius:6px; width:100%; max-width:560px; box-shadow:0 20px 60px -20px rgba(0,0,0,.5); border-top:4px solid var(--accent); margin:auto}
+  .modal.small{max-width:430px}
+  .modal-head{padding:20px 22px 14px; border-bottom:1px solid var(--hair)}
+  .modal-head .eyebrow{font-size:10.5px}
+  .modal-head h3{font-family:var(--serif); font-weight:600; font-size:25px; margin:3px 0 0}
+  .modal-body{padding:18px 22px}
+  .field{margin-bottom:14px}
+  .field.row2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  label.flabel{display:block; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:5px; font-weight:600}
+  label.flabel .acc{color:var(--brass)}
+  .field input, .field select, .field textarea{width:100%; padding:9px 11px; background:var(--card); border:1px solid var(--hair); border-radius:8px; outline:none}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-tint)}
+  .field textarea{resize:vertical; min-height:62px; line-height:1.5}
+  .tag-input-wrap{display:flex; flex-wrap:wrap; gap:6px; padding:6px; background:var(--card); border:1px solid var(--hair); border-radius:8px}
+  .tag-input-wrap:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-tint)}
+  .tag-pill{font-size:12px; background:var(--accent-tint); color:var(--accent); border-radius:5px; padding:3px 6px 3px 9px; display:inline-flex; align-items:center; gap:5px}
+  .tag-pill button{color:var(--accent); font-size:14px; line-height:1; opacity:.7}
+  .tag-pill button:hover{opacity:1}
+  .tag-input-wrap input{border:none; outline:none; flex:1; min-width:90px; padding:4px; background:none; box-shadow:none!important}
+  .rate-field{display:flex; gap:5px; align-items:center}
+  .rate-field .star{font-size:26px}
+  .modal-foot{padding:14px 22px 20px; display:flex; gap:10px; justify-content:flex-end; align-items:center; flex-wrap:wrap}
+  .modal-foot .del-link{margin-right:auto; font-size:12.5px; color:var(--danger); text-decoration:underline; text-underline-offset:2px}
+  .btn-cancel{padding:9px 16px; border-radius:9px; color:var(--ink-soft); font-size:13.5px; border:1px solid var(--hair); background:var(--card)}
+  .btn-cancel:hover{border-color:var(--muted)}
+  .btn-save{padding:9px 20px; border-radius:9px; background:var(--accent); color:#fff; font-size:13.5px; font-weight:500}
+  .btn-save:hover{background:var(--accent-deep)}
+  .help{font-size:11px; color:var(--muted); margin-top:5px}
+
+  /* lookup */
+  .lookup{background:var(--paper-2); border:1px solid var(--hair); border-radius:8px; padding:12px; margin-bottom:18px}
+  .lk-title{font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600; margin-bottom:9px; display:flex; align-items:center; gap:7px}
+  .lk-title svg{color:var(--brass)}
+  .lk-bar{display:flex; gap:8px; flex-wrap:wrap}
+  .lk-bar input{flex:1 1 140px; min-width:120px; padding:9px 11px; background:var(--card); border:1px solid var(--hair); border-radius:8px; outline:none}
+  .lk-bar input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-tint)}
+  .lk-go{background:var(--accent); color:#fff; border-radius:8px; padding:0 16px; font-size:13.5px; font-weight:500; white-space:nowrap}
+  .lk-go:hover{background:var(--accent-deep)} .lk-go:disabled{opacity:.55; cursor:default}
+  .lk-msg{font-size:12.5px; color:var(--muted); margin-top:10px; line-height:1.5}
+  .lk-msg b{color:var(--ink-soft); font-weight:600}
+  .lk-results{margin-top:10px; max-height:300px; overflow:auto; display:flex; flex-direction:column; gap:8px}
+  .res-card{display:flex; gap:11px; background:var(--card); border:1px solid var(--hair); border-radius:8px; padding:8px; cursor:pointer; text-align:left; transition:border-color .12s; width:100%}
+  .res-card:hover{border-color:var(--accent)}
+  .res-thumb{width:60px; height:60px; flex:none; object-fit:cover; border-radius:5px; background:var(--paper-2)}
+  .res-body{min-width:0; flex:1}
+  .res-t{font-family:var(--serif); font-style:italic; font-size:18px; font-weight:600; line-height:1.1; color:var(--ink)}
+  .res-a{font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-top:3px}
+  .res-d{font-size:12px; color:var(--muted); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .res-src{font-size:10px; letter-spacing:.05em; color:var(--brass); margin-top:4px; text-transform:uppercase}
+  .lk-spin{display:inline-block; width:13px; height:13px; border:2px solid var(--hair); border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; vertical-align:-2px; margin-right:5px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .img-field{display:flex; gap:10px; align-items:flex-start}
+  .img-preview{width:54px; height:54px; flex:none; border-radius:6px; object-fit:cover; background:var(--paper-2); border:1px solid var(--hair); display:none}
+  .img-preview.show{display:block}
+
+  /* artwork image on card */
+  .lc-image{margin:-18px -18px 14px; background:var(--paper-2); overflow:hidden; border-bottom:1px solid var(--hair)}
+  .lc-image img{display:block; width:100%; max-height:230px; object-fit:cover}
+
+  .appfoot{max-width:1080px; margin:0 auto; padding:22px 18px 48px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; border-top:1px solid var(--hair-soft); margin-top:20px}
+  .foot-label{font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); font-weight:600}
+  .foot-link{font-size:13px; color:var(--accent); text-decoration:underline; text-underline-offset:2px}
+  .foot-link:hover{color:var(--accent-deep)}
+  .foot-hint{font-size:12px; color:var(--muted)}
+
+  /* profile setup/manage rows */
+  .pf-row{display:flex; align-items:center; gap:10px; margin-bottom:10px}
+  .pf-row input{flex:1; padding:9px 11px; background:var(--card); border:1px solid var(--hair); border-radius:8px; outline:none}
+  .pf-row input:focus{border-color:var(--accent)}
+  .pf-color{width:34px; height:34px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--hair); flex:none}
+  .pf-remove{color:var(--muted); font-size:18px; width:30px}
+  .pf-remove:hover{color:var(--danger)}
+  .pf-add{font-size:13px; color:var(--accent); display:inline-flex; align-items:center; gap:6px; margin-top:4px}
+  .pf-menu-item{display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border-radius:8px; font-size:14px; color:var(--ink); text-align:left}
+  .pf-menu-item:hover{background:var(--accent-tint)}
+  .pf-menu-item.active{background:var(--accent-tint)}
+  .pf-menu-item .check{margin-left:auto; color:var(--accent)}
+
+  .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:var(--paper); padding:11px 18px; border-radius:9px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:70; box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:560px){
+    .field.row2{grid-template-columns:1fr}
+    .stats{gap:18px}
+    .grid{grid-template-columns:1fr}
+    .tab{margin-right:20px}
+    .head-right{align-items:flex-end}
+    #mapEl{height:400px}
+  }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="title-row">
+      <div>
+        <div class="eyebrow">A shared catalogue · two collectors</div>
+        <h1 class="app-title">The Collection</h1>
+      </div>
+      <div class="head-right">
+        <button class="who-pill" id="whoPill">
+          <span class="who-label">Rating as</span>
+          <span class="avatar" id="whoAvatar">–</span>
+          <span id="whoName">—</span>
+          <span class="caret">▾</span>
+        </button>
+        <div class="save-state" id="saveState">Loading…</div>
+      </div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-seen" aria-selected="true" data-tab="seen">Seen <span class="count" id="cnt-seen">0</span></button>
+      <button class="tab" role="tab" id="tab-bucket" aria-selected="false" data-tab="bucket">Bucket list <span class="count" id="cnt-bucket">0</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats" id="stats"></div>
+  <div class="toolbar">
+    <div class="search">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="search" type="search" placeholder="Search title, artist, place…" autocomplete="off">
+    </div>
+    <select class="control" id="sort"></select>
+    <button class="btn-add" id="addBtn">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Add artwork
+    </button>
+  </div>
+  <div id="viewToggle"></div>
+  <div class="facets" id="facets"></div>
+</div>
+
+<div class="wrap"><main id="main"></main></div>
+
+<footer class="appfoot">
+  <span class="foot-label">Backup &amp; sync</span>
+  <button class="foot-link" id="exportBtn">Export a backup file</button>
+  <button class="foot-link" id="importBtn">Import / merge a backup</button>
+  <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+  <span class="foot-hint" id="footHint"></span>
+</footer>
+
+<!-- Artwork modal -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <div class="eyebrow" id="modalEyebrow">New entry</div>
+      <h3 id="modalTitle">Add an artwork</h3>
+    </div>
+    <div class="modal-body">
+      <div class="lookup">
+        <div class="lk-title"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> Look up a work — Wikidata, plus the Art Institute, Cleveland &amp; The Met</div>
+        <div class="lk-bar">
+          <input id="lkArtist" placeholder="Artist (e.g. Monet)" autocomplete="off">
+          <input id="lkTitle" placeholder="Title / keywords (e.g. water lilies)" autocomplete="off">
+          <button class="lk-go" id="lkGo">Search</button>
+        </div>
+        <div class="lk-msg" id="lkMsg" style="display:none"></div>
+        <div class="lk-results" id="lkResults"></div>
+      </div>
+      <div class="field"><label class="flabel" for="f-title">Title</label><input id="f-title" placeholder="The Starry Night"></div>
+      <div class="field row2">
+        <div><label class="flabel" for="f-artist">Artist</label><input id="f-artist" placeholder="Vincent van Gogh"></div>
+        <div><label class="flabel" for="f-year">Year / date</label><input id="f-year" placeholder="1889 · c. 1503"></div>
+      </div>
+      <div class="field row2">
+        <div><label class="flabel" for="f-movement">Movement / style</label><input id="f-movement" placeholder="Post-Impressionism" list="dl-movement"></div>
+        <div><label class="flabel" for="f-medium">Medium</label><input id="f-medium" placeholder="Oil on canvas"></div>
+      </div>
+      <div class="field"><label class="flabel" for="f-venue">Venue / museum</label><input id="f-venue" placeholder="Museum of Modern Art" list="dl-venue"></div>
+      <div class="field row2">
+        <div><label class="flabel" for="f-city">City</label><input id="f-city" placeholder="New York" list="dl-city"></div>
+        <div><label class="flabel" for="f-country">Country</label><input id="f-country" placeholder="USA" list="dl-country"></div>
+      </div>
+      <div class="field">
+        <label class="flabel" for="f-image">Image <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)">— filled by lookup, or paste a URL</span></label>
+        <div class="img-field"><img class="img-preview" id="imgPreview" alt=""><input id="f-image" placeholder="https://…" autocomplete="off" style="flex:1"></div>
+      </div>
+      <div class="field" id="favToggle"></div>
+      <div class="field">
+        <label class="flabel" for="f-tags">Tags</label>
+        <div class="tag-input-wrap" id="tagWrap"><input id="f-tags" placeholder="Type a tag, press Enter" autocomplete="off"></div>
+        <div class="help">e.g. favourite · portrait · gold leaf · anniversary trip</div>
+      </div>
+      <div class="field"><label class="flabel" for="f-notes"><span id="noteWho">Your</span> note</label><textarea id="f-notes" placeholder="The blues in person are unreal."></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="del-link" id="delLink" style="display:none">Delete entry</button>
+      <button class="btn-cancel" id="cancelBtn">Cancel</button>
+      <button class="btn-save" id="saveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Secondary modal (profiles) -->
+<div class="overlay" id="overlay2"><div class="modal small" id="modal2"></div></div>
+
+<datalist id="dl-movement"></datalist><datalist id="dl-venue"></datalist><datalist id="dl-city"></datalist><datalist id="dl-country"></datalist>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const KEY="art-collection-v1", ACTIVE_KEY="active-profile-v1", SHARED=true;
+const PALETTE=["#1F3D4C","#A8812E","#6E2A3A","#3E6B52","#4A3D6B","#8A5A2B"];
+
+const state={
+  tab:"seen", bucketView:"list", artworks:[], profiles:[], activeId:null,
+  search:"", sort:"fav",
+  filters:{favOnly:false,movement:null,artist:null,city:null,country:null,tag:null},
+  groupByLocation:false, editingId:null, formTags:[], formFav:false, loaded:false, lookupResults:[],
+};
+
+const $=(id)=>document.getElementById(id);
+const esc=(s="")=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const norm=(s="")=>s.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const initials=(n="")=>n.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase()||"?";
+
+/* ---------- gazetteer (offline coordinates for the world's main art cities) ---------- */
+const GAZ={
+"paris":[48.8566,2.3522],"london":[51.5074,-0.1278],"amsterdam":[52.3676,4.9041],"the hague":[52.0705,4.3007],"den haag":[52.0705,4.3007],"rotterdam":[51.9244,4.4777],"madrid":[40.4168,-3.7038],"barcelona":[41.3874,2.1686],"bilbao":[43.263,-2.935],"rome":[41.9028,12.4964],"vatican city":[41.9029,12.4534],"florence":[43.7696,11.2558],"venice":[45.4408,12.3155],"milan":[45.4642,9.19],"naples":[40.8518,14.2681],"turin":[45.0703,7.6869],"vienna":[48.2082,16.3738],"berlin":[52.52,13.405],"munich":[48.1351,11.582],"munchen":[48.1351,11.582],"cologne":[50.9375,6.9603],"frankfurt":[50.1109,8.6821],"hamburg":[53.5511,9.9937],"dresden":[51.0504,13.7373],"brussels":[50.8503,4.3517],"antwerp":[51.2194,4.4025],"bruges":[51.2093,3.2247],"ghent":[51.0543,3.7174],"zurich":[47.3769,8.5417],"basel":[47.5596,7.5886],"geneva":[46.2044,6.1432],"lucerne":[47.0502,8.3093],"prague":[50.0755,14.4378],"budapest":[47.4979,19.0402],"warsaw":[52.2297,21.0122],"krakow":[50.0647,19.945],"vienna austria":[48.2082,16.3738],"athens":[37.9838,23.7275],"lisbon":[38.7223,-9.1393],"porto":[41.1579,-8.6291],"dublin":[53.3498,-6.2603],"edinburgh":[55.9533,-3.1883],"glasgow":[55.8642,-4.2518],"copenhagen":[55.6761,12.5683],"stockholm":[59.3293,18.0686],"oslo":[59.9139,10.7522],"helsinki":[60.1699,24.9384],"moscow":[55.7558,37.6173],"saint petersburg":[59.9311,30.3609],"st petersburg":[59.9311,30.3609],"istanbul":[41.0082,28.9784],"new york":[40.7128,-74.006],"washington":[38.9072,-77.0369],"washington dc":[38.9072,-77.0369],"boston":[42.3601,-71.0589],"philadelphia":[39.9526,-75.1652],"chicago":[41.8781,-87.6298],"los angeles":[34.0522,-118.2437],"san francisco":[37.7749,-122.4194],"detroit":[42.3314,-83.0458],"cleveland":[41.4993,-81.6944],"houston":[29.7604,-95.3698],"minneapolis":[44.9778,-93.265],"fort worth":[32.7555,-97.3308],"toronto":[43.6532,-79.3832],"ottawa":[45.4215,-75.6972],"montreal":[45.5017,-73.5673],"mexico city":[19.4326,-99.1332],"buenos aires":[-34.6037,-58.3816],"rio de janeiro":[-22.9068,-43.1729],"sao paulo":[-23.5505,-46.6333],"santiago":[-33.4489,-70.6693],"bogota":[4.711,-74.0721],"lima":[-12.0464,-77.0428],"tokyo":[35.6762,139.6503],"kyoto":[35.0116,135.7681],"osaka":[34.6937,135.5023],"beijing":[39.9042,116.4074],"shanghai":[31.2304,121.4737],"hong kong":[22.3193,114.1694],"seoul":[37.5665,126.978],"taipei":[25.033,121.5654],"singapore":[1.3521,103.8198],"bangkok":[13.7563,100.5018],"new delhi":[28.6139,77.209],"delhi":[28.6139,77.209],"mumbai":[19.076,72.8777],"jaipur":[26.9124,75.7873],"kolkata":[22.5726,88.3639],"sydney":[-33.8688,151.2093],"melbourne":[-37.8136,144.9631],"canberra":[-35.2809,149.13],"cape town":[-33.9249,18.4241],"johannesburg":[-26.2041,28.0473],"cairo":[30.0444,31.2357],"jerusalem":[31.7683,35.2137],"tel aviv":[32.0853,34.7818],"dubai":[25.2048,55.2708],"abu dhabi":[24.4539,54.3773],"doha":[25.2854,51.531],"marrakesh":[31.6295,-7.9811],"marrakech":[31.6295,-7.9811]
+};
+const CGAZ={
+"france":[46.6,2.3],"uk":[54,-2.5],"united kingdom":[54,-2.5],"england":[52.5,-1.5],"scotland":[56.5,-4],"ireland":[53.4,-8],"netherlands":[52.2,5.3],"the netherlands":[52.2,5.3],"spain":[40.2,-3.7],"italy":[42.8,12.6],"germany":[51.2,10.4],"austria":[47.6,14.1],"belgium":[50.6,4.6],"switzerland":[46.8,8.2],"czechia":[49.8,15.5],"czech republic":[49.8,15.5],"hungary":[47.1,19.4],"poland":[52,19.4],"greece":[39,22],"portugal":[39.6,-8],"denmark":[56,9.5],"sweden":[60,15],"norway":[61,8.5],"finland":[64,26],"russia":[57,55],"turkey":[39,35],"usa":[39.8,-98.6],"united states":[39.8,-98.6],"us":[39.8,-98.6],"canada":[56,-96],"mexico":[23.6,-102.5],"argentina":[-38.4,-63.6],"brazil":[-14.2,-51.9],"chile":[-35.7,-71.5],"colombia":[4.6,-74.3],"peru":[-9.2,-75],"japan":[36.2,138.3],"china":[35.9,104.2],"south korea":[36.5,127.8],"taiwan":[23.7,121],"singapore":[1.35,103.8],"thailand":[15.9,100.99],"india":[22,79],"australia":[-25,134],"south africa":[-30.6,22.9],"egypt":[26.8,30.8],"israel":[31.4,35],"uae":[24,54],"united arab emirates":[24,54],"qatar":[25.3,51.2],"morocco":[31.8,-7.1]
+};
+/* country aliases & cleanup so messy lookup data still maps */
+const CTRY_ALIAS={ "united states of america":"USA","united states":"USA","u.s.a.":"USA","u.s.":"USA","kingdom of the netherlands":"Netherlands","the netherlands":"Netherlands","holland":"Netherlands","russian federation":"Russia","people's republic of china":"China","republic of china":"Taiwan","united kingdom of great britain and northern ireland":"UK","great britain":"UK","united kingdom":"UK","czech republic":"Czechia","kingdom of spain":"Spain","french republic":"France","italian republic":"Italy","federal republic of germany":"Germany","republic of austria":"Austria","kingdom of belgium":"Belgium","swiss confederation":"Switzerland","hellenic republic":"Greece","portuguese republic":"Portugal","united mexican states":"Mexico","commonwealth of australia":"Australia","state of israel":"Israel","arab republic of egypt":"Egypt","united arab emirates":"UAE" };
+const CITY_ALIAS={ "new york city":"New York","nyc":"New York","den haag":"The Hague","'s-gravenhage":"The Hague","wien":"Vienna","münchen":"Munich","köln":"Cologne","firenze":"Florence","venezia":"Venice","roma":"Rome","napoli":"Naples","torino":"Turin","milano":"Milan","москва":"Moscow","sankt-peterburg":"Saint Petersburg" };
+function snapCountry(name){
+  if(!name) return ""; const n=norm(name);
+  if(CTRY_ALIAS[n]) return CTRY_ALIAS[n];
+  if(CGAZ[n]) return name; // already a clean known country
+  // try to find a known country word inside a messy label
+  for(const k in CGAZ){ if(n.includes(k) && k.length>3) return name; }
+  return name;
+}
+function snapCity(name){
+  if(!name) return ""; const n=norm(name);
+  if(CITY_ALIAS[n]) return CITY_ALIAS[n];
+  if(GAZ[n]) return name; // already a known city
+  // messy admin labels like "5th arrondissement of Paris" -> snap to the contained known city
+  for(const k in GAZ){ if(k.length>3 && n.includes(k)) return k.replace(/\b\w/g,c=>c.toUpperCase()); }
+  return name;
+}
+function hasWS(){ try{ return !!(window.storage && typeof window.storage.get==="function"); }catch(e){ return false; } }
+function hasLS(){ try{ const k="__t"; localStorage.setItem(k,"1"); localStorage.removeItem(k); return true; }catch(e){ return false; } }
+async function dbGet(key,shared){ if(hasWS()) return await window.storage.get(key,shared); if(hasLS()){ const v=localStorage.getItem(key); return v==null?null:{key,value:v}; } return null; }
+async function dbSet(key,value,shared){ if(hasWS()) return await window.storage.set(key,value,shared); if(hasLS()){ localStorage.setItem(key,value); return {key,value}; } return null; }
+function storageMode(){ return hasWS()?"claude":(hasLS()?"local":"none"); }
+
+async function loadCollection(){
+  try{
+    const res=await dbGet(KEY,SHARED);
+    if(res&&res.value){ const d=JSON.parse(res.value); state.artworks=Array.isArray(d.artworks)?d.artworks:[]; state.profiles=Array.isArray(d.profiles)?d.profiles:[]; }
+  }catch(e){ /* first run / hiccup */ }
+  state.artworks.forEach(ensureShape);
+  try{ const r=await dbGet(ACTIVE_KEY,false); if(r&&r.value) state.activeId=r.value; }catch(e){}
+  state.loaded=true;
+}
+let saveTimer=null;
+function queueSave(){ setSave("Saving…"); clearTimeout(saveTimer); saveTimer=setTimeout(doSave,300); }
+async function doSave(){
+  if(storageMode()==="none"){ setSave("Not saving — private mode?"); return; }
+  try{
+    await dbSet(KEY,JSON.stringify({version:3,artworks:state.artworks,profiles:state.profiles}),SHARED);
+    setSave("Saved · "+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
+  }catch(e){ setSave("Couldn’t save"); toast("Couldn’t save your changes on this device"); }
+}
+async function saveActive(){ try{ await dbSet(ACTIVE_KEY,state.activeId,false); }catch(e){} }
+function setSave(t){ $("saveState").innerHTML = t.includes("Saved")?"<b>●</b> "+esc(t):esc(t); }
+
+/* ---------- shape / migration ---------- */
+function ensureShape(a){
+  if(typeof a.favorites!=="object"||a.favorites===null){
+    a.favorites={};
+    if(a.ratings&&typeof a.ratings==="object"){ Object.keys(a.ratings).forEach(pid=>{ if(a.ratings[pid]>=4) a.favorites[pid]=true; }); }
+    if(typeof a.rating==="number"&&a.rating>=4) a._legacyFav=true;
+  }
+  if(typeof a.pnotes!=="object"||a.pnotes===null){ a.pnotes={}; if(typeof a.notes==="string"&&a.notes) a._legacyNotes=a.notes; }
+}
+function migrateLegacy(){
+  if(!state.profiles.length) return;
+  const first=state.profiles[0].id; let changed=false;
+  state.artworks.forEach(a=>{
+    if(a._legacyFav){ a.favorites[first]=true; delete a._legacyFav; delete a.rating; delete a.ratings; changed=true; }
+    if(a._legacyNotes){ if(!a.pnotes[first]) a.pnotes[first]=a._legacyNotes; delete a._legacyNotes; delete a.notes; changed=true; }
+  });
+  if(changed) queueSave();
+}
+
+/* ---------- profiles ---------- */
+function activeProfile(){ return state.profiles.find(p=>p.id===state.activeId)||state.profiles[0]||null; }
+function isFav(a,pid){ return !!(a.favorites&&a.favorites[pid]); }
+function setActive(id){ state.activeId=id; saveActive(); renderProfileBar(); render(); }
+
+function renderProfileBar(){
+  const p=activeProfile();
+  if(!p){ $("whoAvatar").textContent="–"; $("whoName").textContent="Set up"; $("whoAvatar").style.background="var(--muted)"; return; }
+  $("whoAvatar").textContent=initials(p.name); $("whoAvatar").style.background=p.color; $("whoName").textContent=p.name;
+}
+function openProfileMenu(){
+  const p=activeProfile();
+  const items=state.profiles.map(pr=>`<button class="pf-menu-item ${pr.id===state.activeId?'active':''}" data-pick="${pr.id}">
+    <span class="avatar" style="background:${pr.color}">${esc(initials(pr.name))}</span> ${esc(pr.name)}
+    ${pr.id===state.activeId?'<span class="check">✓</span>':''}</button>`).join("");
+  open2(`<div class="modal-head"><div class="eyebrow">Profiles</div><h3>Who’s rating?</h3></div>
+    <div class="modal-body" style="padding-top:8px">${items}
+      <button class="pf-menu-item" data-manage="1" style="color:var(--accent);margin-top:6px"><span class="avatar" style="background:var(--paper-2);color:var(--accent)">⚙</span> Manage profiles</button>
+    </div>
+    <div class="modal-foot"><button class="btn-cancel" data-close2="1">Close</button></div>`);
+  $("modal2").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{ setActive(b.dataset.pick); close2(); });
+  $("modal2").querySelector("[data-manage]").onclick=()=>openManage();
+  wireClose2();
+}
+function openSetup(){
+  open2(`<div class="modal-head"><div class="eyebrow">Welcome</div><h3>Set up your collectors</h3></div>
+    <div class="modal-body">
+      <p class="help" style="margin:-4px 0 14px">Add a profile for each of you. You’ll each keep your own ratings and notes on the same shared catalogue.</p>
+      <div id="pfList"></div>
+      <button class="pf-add" id="pfAdd"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Add another</button>
+    </div>
+    <div class="modal-foot"><button class="btn-save" id="pfSave" style="margin-left:auto">Start collecting</button></div>`);
+  const seed=[{name:"",color:PALETTE[0]},{name:"",color:PALETTE[1]}];
+  renderPfRows(seed,false);
+  $("pfAdd").onclick=()=>{ seed.push({name:"",color:PALETTE[seed.length%PALETTE.length]}); renderPfRows(seed,false); };
+  $("pfSave").onclick=()=>{
+    const names=[...$("modal2").querySelectorAll(".pf-row input")].map(i=>i.value.trim());
+    const made=[];
+    names.forEach((n,i)=>{ if(n) made.push({id:uid(),name:n,color:seed[i].color}); });
+    if(!made.length){ toast("Add at least one name"); return; }
+    state.profiles=made; state.activeId=made[0].id; migrateLegacy(); saveActive(); queueSave(); close2(); renderProfileBar(); render();
+  };
+}
+function openManage(){
+  const work=state.profiles.map(p=>({...p}));
+  open2(`<div class="modal-head"><div class="eyebrow">Profiles</div><h3>Manage profiles</h3></div>
+    <div class="modal-body"><div id="pfList"></div>
+      <button class="pf-add" id="pfAdd"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Add person</button>
+    </div>
+    <div class="modal-foot"><button class="btn-cancel" data-close2="1">Cancel</button><button class="btn-save" id="pfSave">Save</button></div>`);
+  renderPfRows(work,true);
+  $("pfAdd").onclick=()=>{ work.push({id:uid(),name:"",color:PALETTE[work.length%PALETTE.length]}); renderPfRows(work,true); };
+  $("pfSave").onclick=()=>{
+    const rows=[...$("modal2").querySelectorAll(".pf-row")];
+    const kept=[];
+    rows.forEach((r,i)=>{ const n=r.querySelector("input").value.trim(); if(n){ work[i].name=n; kept.push(work[i]); } });
+    if(!kept.length){ toast("Keep at least one profile"); return; }
+    state.profiles=kept;
+    if(!kept.find(p=>p.id===state.activeId)) state.activeId=kept[0].id;
+    saveActive(); queueSave(); close2(); renderProfileBar(); render();
+  };
+  wireClose2();
+}
+function renderPfRows(arr,manage){
+  const host=$("modal2").querySelector("#pfList");
+  host.innerHTML=arr.map((p,i)=>`<div class="pf-row" data-i="${i}">
+    <button class="pf-color" data-color="${i}" style="background:${p.color}" title="Change colour"></button>
+    <input value="${esc(p.name)}" placeholder="Name" />
+    ${manage&&arr.length>1?`<button class="pf-remove" data-rm="${i}" title="Remove">×</button>`:""}
+  </div>`).join("");
+  host.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.color; const idx=PALETTE.indexOf(arr[i].color); arr[i].color=PALETTE[(idx+1)%PALETTE.length]; renderPfRows(arr,manage); });
+  host.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{ arr.splice(+b.dataset.rm,1); renderPfRows(arr,manage); });
+}
+function open2(html){ $("modal2").innerHTML=html; $("overlay2").classList.add("open"); }
+function close2(){ $("overlay2").classList.remove("open"); }
+function wireClose2(){ $("modal2").querySelectorAll("[data-close2]").forEach(b=>b.onclick=close2); }
+
+/* ---------- filtering / sorting ---------- */
+function current(){ return state.artworks.filter(a=>a.status===state.tab); }
+function applyFilters(list){
+  const q=state.search.trim().toLowerCase(), pid=state.activeId;
+  return list.filter(a=>{
+    const f=state.filters;
+    if(f.favOnly&&!isFav(a,pid)) return false;
+    if(f.movement&&a.movement!==f.movement) return false;
+    if(f.artist&&a.artist!==f.artist) return false;
+    if(f.city&&a.city!==f.city) return false;
+    if(f.country&&a.country!==f.country) return false;
+    if(f.tag&&!(a.tags||[]).includes(f.tag)) return false;
+    if(q){ const hay=[a.title,a.artist,a.movement,a.medium,a.venue,a.city,a.country,a.year,(a.tags||[]).join(" "),(a.pnotes&&a.pnotes[pid])||""].join(" ").toLowerCase(); if(!hay.includes(q)) return false; }
+    return true;
+  });
+}
+function sortList(list){
+  const s=state.sort, pid=state.activeId, by=[...list];
+  const yr=a=>{const m=String(a.year||"").match(/\d{3,4}/);return m?+m[0]:999999;};
+  if(s==="fav") by.sort((a,b)=>(isFav(b,pid)?1:0)-(isFav(a,pid)?1:0)||(b.dateAdded||0)-(a.dateAdded||0));
+  else if(s==="title") by.sort((a,b)=>a.title.localeCompare(b.title));
+  else if(s==="artist") by.sort((a,b)=>(a.artist||"").localeCompare(b.artist||"")||a.title.localeCompare(b.title));
+  else if(s==="year") by.sort((a,b)=>yr(a)-yr(b));
+  else if(s==="recent") by.sort((a,b)=>(b.dateAdded||0)-(a.dateAdded||0));
+  return by;
+}
+function uniqueVals(key){
+  const set=new Set();
+  current().forEach(a=>{ if(key==="tag"){(a.tags||[]).forEach(t=>set.add(t));} else if(a[key]) set.add(a[key]); });
+  return [...set].sort((a,b)=>a.localeCompare(b));
+}
+
+/* ---------- render ---------- */
+function render(){
+  const seen=state.artworks.filter(a=>a.status==="seen"), bucket=state.artworks.filter(a=>a.status==="bucket");
+  $("cnt-seen").textContent=seen.length; $("cnt-bucket").textContent=bucket.length;
+  renderTabs(); renderSort(); renderStats(seen,bucket); renderViewToggle(); renderFacets();
+  let list=sortList(applyFilters(current()));
+  const main=$("main");
+  if(!state.loaded){ main.innerHTML=""; return; }
+  if(current().length===0){ main.innerHTML=emptyState(); wireEmpty(); return; }
+
+  if(state.tab==="bucket"&&state.bucketView==="map"){ main.innerHTML=`<div id="mapEl"></div><div id="mapExtra"></div>`; renderMap(list); return; }
+  if(list.length===0){ main.innerHTML=`<div class="empty"><p style="margin-top:30px">No matches. Try clearing a filter or your search.</p></div>`; return; }
+  if(state.tab==="bucket"&&state.groupByLocation){ main.innerHTML=renderGrouped(list); }
+  else { main.innerHTML=`<div class="grid">${list.map(cardHTML).join("")}</div>`; }
+  wireCards();
+}
+function renderTabs(){ document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.tab===state.tab?"true":"false")); }
+function renderSort(){
+  const opts=[ ["fav","Favourites first"], ["recent","Recently added"], ["title","Title A–Z"], ["artist","Artist A–Z"], ["year","Date created"] ];
+  $("sort").innerHTML=opts.map(([v,l])=>`<option value="${v}" ${state.sort===v?"selected":""}>${l}</option>`).join("");
+}
+function renderStats(seen,bucket){
+  const pid=state.activeId, cells=[];
+  if(state.tab==="seen"){
+    const countries=new Set(seen.map(a=>a.country).filter(Boolean));
+    const favs=seen.filter(a=>isFav(a,pid)).length;
+    cells.push(["n",seen.length,"Works seen"]); cells.push(["n",countries.size,"Countries"]);
+    cells.push(["brass",favs,"Your favourites",true]);
+  }else{
+    const cities=new Set(bucket.map(a=>a.city).filter(Boolean)), ctrys=new Set(bucket.map(a=>a.country).filter(Boolean));
+    cells.push(["n",bucket.length,"On the list"]); cells.push(["n",cities.size,"Cities to visit"]); cells.push(["n",ctrys.size,"Countries"]);
+  }
+  $("stats").innerHTML=cells.map(c=>{
+    const cls=c[3]?"l brass":"l";
+    const big=c[0]==="title"?`<div class="n" style="font-size:18px;font-style:italic;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c[1])}</div>`:`<div class="n">${esc(String(c[1]))}</div>`;
+    return `<div class="stat">${big}<div class="${cls}">${esc(c[2])}</div></div>`;
+  }).join("");
+}
+function renderViewToggle(){
+  const host=$("viewToggle");
+  if(state.tab!=="bucket"){ host.innerHTML=""; return; }
+  host.innerHTML=`<div class="viewtoggle">
+    <button class="${state.bucketView==='list'?'on':''}" data-v="list"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> List</button>
+    <button class="${state.bucketView==='map'?'on':''}" data-v="map"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M9 4l6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/></svg> Map</button>
+  </div>`;
+  host.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ state.bucketView=b.dataset.v; render(); });
+}
+function renderFacets(){
+  const f=state.filters, parts=[], groups=[["movement","Movement"],["artist","Artist"],["city","City"],["country","Country"],["tag","Tag"]];
+  let anyActive=false;
+  groups.forEach(([k,label])=>{ if(f[k]){ anyActive=true; parts.push(`<button class="facet active" data-clear="${k}">${esc(label)}: ${esc(f[k])} <span class="x">×</span></button>`); } });
+  groups.forEach(([k,label])=>{ if(f[k]) return; const vals=uniqueVals(k); if(!vals.length) return; parts.push(`<button class="facet" data-facet="${k}">${esc(label)} <span class="x" style="opacity:.5">▾</span></button>`); });
+  parts.push(`<button class="facet toggle ${f.favOnly?"on":""}" data-toggle="fav">♥ Favourites</button>`);
+  if(state.tab==="bucket"&&state.bucketView==="list") parts.push(`<button class="facet toggle ${state.groupByLocation?"on":""}" data-toggle="group">📍 Group by location</button>`);
+  if(anyActive) parts.push(`<button class="clear-all" data-clearall="1">Clear filters</button>`);
+  $("facets").innerHTML=parts.join("");
+  $("facets").querySelectorAll("[data-facet]").forEach(b=>b.onclick=()=>openFacetMenu(b));
+  $("facets").querySelectorAll("[data-clear]").forEach(b=>b.onclick=()=>{ state.filters[b.dataset.clear]=null; render(); });
+  $("facets").querySelectorAll("[data-clearall]").forEach(b=>b.onclick=()=>{ state.filters={favOnly:false,movement:null,artist:null,city:null,country:null,tag:null}; render(); });
+  $("facets").querySelectorAll('[data-toggle="fav"]').forEach(b=>b.onclick=()=>{ state.filters.favOnly=!state.filters.favOnly; render(); });
+  const tg=$("facets").querySelector('[data-toggle="group"]'); if(tg) tg.onclick=()=>{ state.groupByLocation=!state.groupByLocation; render(); };
+}
+let menuEl=null;
+function openFacetMenu(btn){
+  closeMenu(); const key=btn.dataset.facet, vals=uniqueVals(key);
+  menuEl=document.createElement("div");
+  menuEl.style.cssText="position:absolute;z-index:40;background:var(--card);border:1px solid var(--hair);border-radius:9px;box-shadow:var(--shadow);padding:6px;min-width:160px;max-height:260px;overflow:auto";
+  menuEl.innerHTML=vals.map(v=>`<button class="menu-item" data-v="${esc(v)}" style="display:block;width:100%;text-align:left;padding:7px 10px;border-radius:6px;font-size:13px;color:var(--ink-soft)">${esc(v)}</button>`).join("");
+  document.body.appendChild(menuEl);
+  const r=btn.getBoundingClientRect();
+  menuEl.style.top=(r.bottom+window.scrollY+6)+"px"; menuEl.style.left=Math.min(r.left+window.scrollX,window.innerWidth-180)+"px";
+  menuEl.querySelectorAll(".menu-item").forEach(mi=>{ mi.onmouseenter=()=>mi.style.background="var(--accent-tint)"; mi.onmouseleave=()=>mi.style.background="none"; mi.onclick=()=>{ state.filters[key]=mi.dataset.v; closeMenu(); render(); }; });
+  setTimeout(()=>document.addEventListener("click",outsideMenu),0);
+}
+function outsideMenu(e){ if(menuEl&&!menuEl.contains(e.target)) closeMenu(); }
+function closeMenu(){ if(menuEl){ menuEl.remove(); menuEl=null; document.removeEventListener("click",outsideMenu);} }
+
+function renderGrouped(list){
+  const g={}; list.forEach(a=>{ const k=(a.country||"Unsorted")+" — "+(a.city||"Various"); (g[k]=g[k]||[]).push(a); });
+  return Object.keys(g).sort((a,b)=>g[b].length-g[a].length||a.localeCompare(b)).map(k=>{
+    const [country,city]=k.split(" — ");
+    return `<div class="group-label">${esc(city)}, ${esc(country)} <span class="gcount">${g[k].length} ${g[k].length===1?'work':'works'}</span></div><div class="grid">${g[k].map(cardHTML).join("")}</div>`;
+  }).join("");
+}
+
+function heartSVG(){ return `<svg width="16" height="16" viewBox="0 0 24 24" fill="var(--fillv)" stroke="currentColor" stroke-width="1.7"><path d="M12 21s-7.5-4.8-10-9.3C.4 8.6 1.7 5 5 5c2 0 3.2 1.1 4 2.3C9.8 6.1 11 5 13 5c3.3 0 4.6 3.6 3 6.7C19.5 16.2 12 21 12 21z"/></svg>`; }
+function favHeart(a){ const on=isFav(a,state.activeId); return `<button class="icon-btn heart ${on?'on':''}" data-fav="${a.id}" aria-pressed="${on}" aria-label="${on?'Remove from favourites':'Add to favourites'}" title="${on?'Your favourite':'Mark as favourite'}">${heartSVG()}</button>`; }
+function otherFavsHTML(a){
+  const rows=state.profiles.filter(p=>p.id!==state.activeId&&isFav(a,p.id));
+  return rows.length?`<div class="other-favs">${rows.map(p=>`<span class="ofav" style="color:${p.color}">♥ ${esc(p.name)}</span>`).join("")}</div>`:"";
+}
+function cardHTML(a){
+  const pid=state.activeId;
+  const metaBits=[a.year,a.movement,a.medium].filter(Boolean);
+  const meta=metaBits.length?`<div class="lc-meta">${metaBits.map(esc).join('<span class="dot">·</span>')}</div>`:"";
+  const venueLine=[a.venue,a.city,a.country].filter(Boolean).map(esc).join(", ");
+  const venue=venueLine?`<div class="lc-venue"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M12 21s-7-5.7-7-11a7 7 0 0114 0c0 5.3-7 11-7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>${venueLine}</div>`:"";
+  const tags=(a.tags&&a.tags.length)?`<div class="lc-tags">${a.tags.map(t=>`<button class="tag-chip" data-tagfilter="${esc(t)}">${esc(t)}</button>`).join("")}</div>`:"";
+  const myNote=a.pnotes&&a.pnotes[pid];
+  const note=myNote?`<div class="lc-note"><span class="by">${esc((activeProfile()||{}).name||"")}’s note</span>“${esc(myNote)}”</div>`:"";
+  const img=a.image?`<div class="lc-image"><img src="${esc(a.image)}" alt="${esc(a.title)}" loading="lazy" onerror="this.closest('.lc-image').style.display='none'"></div>`:"";
+  let bottom="";
+  if(a.status==="bucket"){
+    bottom=`<button class="seen-btn" data-seen="${a.id}"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg> Mark as seen</button>`;
+  }
+  const dateStr=a.status==="seen"&&a.dateSeen?`Seen ${new Date(a.dateSeen).toLocaleDateString([], {month:'short',year:'numeric'})}`:`Added ${new Date(a.dateAdded).toLocaleDateString([], {month:'short',year:'numeric'})}`;
+  return `<article class="label-card" data-card="${a.id}">${img}
+    <div class="lc-actions">${favHeart(a)}<button class="icon-btn" data-edit="${a.id}" aria-label="Edit"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></div>
+    <h3 class="lc-title">${esc(a.title)}</h3>
+    <div class="lc-artist">${esc(a.artist||"Unknown")}</div>
+    ${meta}${venue}${note}${tags}
+    <div class="lc-foot">${bottom}${otherFavsHTML(a)}<div class="added-line">${esc(dateStr)}</div></div>
+  </article>`;
+}
+function wireCards(){
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(b.dataset.edit));
+  document.querySelectorAll("[data-seen]").forEach(b=>b.onclick=()=>markSeen(b.dataset.seen));
+  document.querySelectorAll("[data-fav]").forEach(b=>b.onclick=()=>toggleFav(b.dataset.fav));
+  document.querySelectorAll("[data-tagfilter]").forEach(b=>b.onclick=()=>{ state.filters.tag=b.dataset.tagfilter; render(); });
+}
+
+/* ---------- map ---------- */
+let map=null, markerLayer=null, geocodeBlocked=false;
+function coordsFor(a){
+  if(a.geo&&typeof a.geo.lat==="number") return [a.geo.lat,a.geo.lon];
+  const c=norm(snapCity(a.city)); if(c&&GAZ[c]) return GAZ[c];
+  let co=norm(a.country); if(CTRY_ALIAS[co]) co=norm(CTRY_ALIAS[co]); if(co&&CGAZ[co]) return CGAZ[co];
+  return null;
+}
+function ensureMap(){
+  if(map) return true;
+  if(!window.L) return false;
+  map=L.map("mapEl",{scrollWheelZoom:true});
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{subdomains:"abcd",maxZoom:19,attribution:"&copy; OpenStreetMap, &copy; CARTO"}).addTo(map);
+  markerLayer=L.layerGroup().addTo(map); map.setView([30,8],2);
+  return true;
+}
+function renderMap(list){
+  const extra=$("mapExtra");
+  if(!ensureMap()){
+    $("mapEl").style.display="none";
+    extra.innerHTML=`<div class="map-note"><b>The interactive map needs an internet connection to load.</b> Here’s your list grouped by place instead.</div>`+renderGrouped(list);
+    wireCards(); return;
+  }
+  $("mapEl").style.display="block";
+  markerLayer.clearLayers();
+  const byCity={}, unplaced=[];
+  list.forEach(a=>{ const co=coordsFor(a); if(!co){ unplaced.push(a); return; } const key=co[0].toFixed(2)+","+co[1].toFixed(2); (byCity[key]=byCity[key]||{co,items:[],label:(a.city||a.country||"Unknown")}).items.push(a); });
+  const bounds=[];
+  Object.values(byCity).forEach(grp=>{
+    bounds.push(grp.co);
+    const icon=L.divIcon({className:"",html:`<div class="pin"><span>${grp.items.length}</span></div>`,iconSize:[30,30],iconAnchor:[6,30],popupAnchor:[9,-28]});
+    const m=L.marker(grp.co,{icon}).addTo(markerLayer);
+    const lis=grp.items.map(a=>`<li><i>${esc(a.title)}</i> <small>— ${esc(a.artist||"Unknown")}</small></li>`).join("");
+    const cityName=grp.items[0].city||grp.items[0].country||grp.label;
+    m.bindPopup(`<div class="pop"><h4>${esc(cityName)}</h4><div class="psub">${grp.items.length} ${grp.items.length===1?'work to see':'works to see'}</div><ul>${lis}</ul><button class="pbtn" data-popcity="${esc(grp.items[0].city||'')}" data-popcountry="${esc(grp.items[0].country||'')}">Show these in the list</button></div>`);
+  });
+  if(bounds.length===1) map.setView(bounds[0],6); else if(bounds.length>1) map.fitBounds(bounds,{padding:[40,40]});
+  map.off("popupopen"); map.on("popupopen",(e)=>{ const btn=e.popup.getElement().querySelector("[data-popcity]"); if(btn) btn.onclick=()=>{ const c=btn.dataset.popcity, co=btn.dataset.popcountry; state.bucketView="list"; state.filters.city=c||null; if(!c&&co) state.filters.country=co; render(); }; });
+  setTimeout(()=>map.invalidateSize(),60);
+
+  extra.innerHTML="";
+  if(unplaced.length){
+    const names=[...new Set(unplaced.map(a=>a.city||a.country).filter(Boolean))];
+    extra.innerHTML=`<div class="unplaced"><div class="map-note">Couldn’t pin ${unplaced.length} ${unplaced.length===1?'work':'works'} automatically — they’ll still appear in your list. Tip: a major nearby city in the <b>City</b> field usually places them.</div>${names.map(n=>`<span class="uc">${esc(n)}</span>`).join("")}</div>`;
+    geocodeUnplaced(unplaced);
+  }
+}
+async function geocodeUnplaced(items){
+  if(geocodeBlocked) return;
+  for(const a of items.slice(0,8)){
+    if(a.geo||geocodeBlocked) continue;
+    const q=[a.city,a.country].filter(Boolean).join(", "); if(!q) continue;
+    try{
+      const res=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q));
+      const j=await res.json();
+      if(j&&j[0]){ a.geo={lat:+j[0].lat,lon:+j[0].lon}; queueSave(); if(state.tab==="bucket"&&state.bucketView==="map") renderMap(sortList(applyFilters(current()))); }
+      await new Promise(r=>setTimeout(r,1100));
+    }catch(e){ geocodeBlocked=true; break; }
+  }
+}
+
+/* ---------- mutations ---------- */
+function toggleFav(id){
+  if(!state.activeId){ toast("Set up a profile first"); openSetup(); return; }
+  const a=state.artworks.find(x=>x.id===id); if(!a) return;
+  if(!a.favorites) a.favorites={};
+  if(a.favorites[state.activeId]) delete a.favorites[state.activeId]; else a.favorites[state.activeId]=true;
+  queueSave(); render();
+}
+function markSeen(id){
+  const a=state.artworks.find(x=>x.id===id); if(!a) return;
+  a.status="seen"; a.dateSeen=Date.now();
+  queueSave(); state.tab="seen"; state.sort="recent"; render();
+  toast(`Moved “${a.title}” to Seen`);
+  setTimeout(()=>{ const el=document.querySelector(`[data-card="${id}"]`); if(el){ el.classList.add("flash"); el.scrollIntoView({behavior:"smooth",block:"center"}); } },80);
+}
+function deleteArtwork(id){ state.artworks=state.artworks.filter(x=>x.id!==id); queueSave(); closeModal(); render(); toast("Entry deleted"); }
+
+/* ---------- modal ---------- */
+function openModal(id){
+  state.editingId=id||null;
+  const a=id?state.artworks.find(x=>x.id===id):null, pid=state.activeId, who=(activeProfile()||{}).name||"Your";
+  $("modalTitle").textContent=a?"Edit artwork":(state.tab==="bucket"?"Add to bucket list":"Add an artwork");
+  $("modalEyebrow").textContent=a?(a.status==="bucket"?"Bucket list":"Seen"):(state.tab==="bucket"?"Want to see":"New entry");
+  $("f-title").value=a?.title||""; $("f-artist").value=a?.artist||""; $("f-year").value=a?.year||"";
+  $("f-movement").value=a?.movement||""; $("f-medium").value=a?.medium||""; $("f-venue").value=a?.venue||"";
+  $("f-city").value=a?.city||""; $("f-country").value=a?.country||"";
+  $("f-image").value=a?.image||""; updateImgPreview();
+  $("lkArtist").value=""; $("lkTitle").value=""; $("lkResults").innerHTML=""; state.lookupResults=[]; setLookupState("idle");
+  $("f-notes").value=a?(a.pnotes&&a.pnotes[pid])||"":"";
+  state.formTags=a?[...(a.tags||[])]:[]; state.formFav=a?isFav(a,pid):false;
+  $("delLink").style.display=a?"block":"none";
+  $("noteWho").textContent=who+"’s";
+  renderTagPills(); renderFavToggle(); fillDatalists();
+  $("overlay").classList.add("open"); setTimeout(()=>$("f-title").focus(),50);
+}
+function closeModal(){ $("overlay").classList.remove("open"); state.editingId=null; }
+function renderTagPills(){
+  const wrap=$("tagWrap"), input=$("f-tags");
+  wrap.querySelectorAll(".tag-pill").forEach(e=>e.remove());
+  state.formTags.forEach((t,i)=>{ const pill=document.createElement("span"); pill.className="tag-pill"; pill.innerHTML=`${esc(t)} <button data-rm="${i}" aria-label="Remove">×</button>`; pill.querySelector("button").onclick=()=>{ state.formTags.splice(i,1); renderTagPills(); }; wrap.insertBefore(pill,input); });
+}
+function addTagFromInput(){ const input=$("f-tags"); const v=input.value.trim().replace(/,$/,"").trim(); if(v&&!state.formTags.includes(v)){ state.formTags.push(v); renderTagPills(); } input.value=""; }
+function renderFavToggle(){
+  const who=(activeProfile()||{}).name||"Your";
+  $("favToggle").innerHTML=`<label class="flabel">${esc(who)}’s list</label><button class="fav-btn ${state.formFav?'on':''}" id="favBtn">${heartSVG()} ${state.formFav?'A favourite':'Mark as favourite'}</button>`;
+  $("favBtn").onclick=()=>{ state.formFav=!state.formFav; renderFavToggle(); };
+}
+function fillDatalists(){ const fill=(id,key)=>{ $(id).innerHTML=[...new Set(state.artworks.map(a=>a[key]).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join(""); }; fill("dl-movement","movement"); fill("dl-venue","venue"); fill("dl-city","city"); fill("dl-country","country"); }
+function saveModal(){
+  const title=$("f-title").value.trim();
+  if(!title){ $("f-title").focus(); $("f-title").style.borderColor="var(--danger)"; return; }
+  addTagFromInput();
+  const pid=state.activeId;
+  const meta={ title, artist:$("f-artist").value.trim(), year:$("f-year").value.trim(), movement:$("f-movement").value.trim(), medium:$("f-medium").value.trim(), venue:$("f-venue").value.trim(), city:$("f-city").value.trim(), country:$("f-country").value.trim(), image:$("f-image").value.trim(), tags:[...state.formTags] };
+  if(state.editingId){
+    const a=state.artworks.find(x=>x.id===state.editingId);
+    Object.assign(a,meta);
+    if(a.geo&&(norm(a.city)!==norm(meta.city))) delete a.geo;
+    if(pid){ if(!a.favorites)a.favorites={}; if(!a.pnotes)a.pnotes={}; if(state.formFav) a.favorites[pid]=true; else delete a.favorites[pid]; a.pnotes[pid]=$("f-notes").value.trim(); }
+  }else{
+    const a={ id:uid(), status:state.tab, dateAdded:Date.now(), dateSeen:state.tab==="seen"?Date.now():null, favorites:{}, pnotes:{}, ...meta };
+    if(pid){ if(state.formFav) a.favorites[pid]=true; a.pnotes[pid]=$("f-notes").value.trim(); }
+    state.artworks.push(a);
+  }
+  queueSave(); closeModal(); render();
+}
+
+/* ---------- empty + samples ---------- */
+function emptyState(){
+  const seen=state.tab==="seen";
+  return `<div class="empty">
+    <div class="frame"><svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="8.5" cy="8.5" r="1.5"/></svg></div>
+    <h2>${seen?"Your gallery is empty":"No destinations yet"}</h2>
+    <p>${seen?"Log the first piece the two of you have stood in front of. Each of you can mark favourites and add your own note.":"Add a work you’re dreaming of seeing — pin it on the map and plan a trip around it."}</p>
+    <div class="row"><button class="btn-add" id="emptyAdd"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Add ${seen?"a work":"a destination"}</button><button class="btn-ghost" id="emptySamples">Start with examples</button></div>
+  </div>`;
+}
+function wireEmpty(){ const a=$("emptyAdd"),s=$("emptySamples"); if(a)a.onclick=()=>openModal(null); if(s)s.onclick=loadSamples; }
+function loadSamples(){
+  const now=Date.now(), P=state.profiles, p0=P[0]&&P[0].id, p1=P[1]&&P[1].id;
+  const seen=[
+    {title:"The Starry Night",artist:"Vincent van Gogh",year:"1889",movement:"Post-Impressionism",medium:"Oil on canvas",venue:"Museum of Modern Art",city:"New York",country:"USA",tags:["swirling skies"],f:[true,true],n:["The brushwork is so much thicker in person.",""]},
+    {title:"The Kiss",artist:"Gustav Klimt",year:"1908",movement:"Symbolism · Art Nouveau",medium:"Oil & gold leaf",venue:"Belvedere",city:"Vienna",country:"Austria",tags:["gold leaf","romantic"],f:[true,false],n:["",""]},
+    {title:"Mona Lisa",artist:"Leonardo da Vinci",year:"c. 1503",movement:"Renaissance",medium:"Oil on poplar",venue:"Louvre",city:"Paris",country:"France",tags:["very crowded"],f:[false,true],n:["Smaller than I expected.",""]},
+  ];
+  const bucket=[
+    {title:"Guernica",artist:"Pablo Picasso",year:"1937",movement:"Cubism",medium:"Oil on canvas",venue:"Museo Reina Sofía",city:"Madrid",country:"Spain",tags:["monumental","anti-war"]},
+    {title:"The Night Watch",artist:"Rembrandt",year:"1642",movement:"Dutch Golden Age",medium:"Oil on canvas",venue:"Rijksmuseum",city:"Amsterdam",country:"Netherlands",tags:["huge"]},
+    {title:"Girl with a Pearl Earring",artist:"Johannes Vermeer",year:"c. 1665",movement:"Dutch Golden Age",medium:"Oil on canvas",venue:"Mauritshuis",city:"The Hague",country:"Netherlands",tags:["portrait"]},
+  ];
+  seen.forEach((s,i)=>{ const favorites={},pnotes={}; if(p0){if(s.f[0])favorites[p0]=true; if(s.n[0])pnotes[p0]=s.n[0];} if(p1){if(s.f[1])favorites[p1]=true; if(s.n[1])pnotes[p1]=s.n[1];} state.artworks.push({id:uid(),status:"seen",dateAdded:now-i*1000,dateSeen:now-i*1000,favorites,pnotes,title:s.title,artist:s.artist,year:s.year,movement:s.movement,medium:s.medium,venue:s.venue,city:s.city,country:s.country,tags:s.tags}); });
+  bucket.forEach((s,i)=>state.artworks.push({id:uid(),status:"bucket",dateAdded:now-i*1000,dateSeen:null,favorites:{},pnotes:{},...s}));
+  queueSave(); render(); toast("Added 6 examples — edit or delete any of them");
+}
+
+/* ---------- museum database lookup (free, keyless, open-access) ---------- */
+function cleanArtist(s){ return String(s||"").split("\n")[0].replace(/\s*\(.*?\)\s*$/,"").trim(); }
+async function fetchJSON(url, ms=9000){
+  const ctrl=new AbortController(), t=setTimeout(()=>ctrl.abort(),ms);
+  try{ const r=await fetch(url,{signal:ctrl.signal}); if(!r.ok) throw new Error("bad"); return await r.json(); }
+  finally{ clearTimeout(t); }
+}
+async function srcAIC(q){
+  const j=await fetchJSON(`https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(q)}&limit=8&fields=id,title,artist_display,date_display,medium_display,place_of_origin,style_title,image_id`);
+  return (j.data||[]).filter(d=>d.title&&d.image_id).map(d=>({
+    source:"Art Institute of Chicago", title:d.title, artist:cleanArtist(d.artist_display),
+    year:d.date_display||"", medium:d.medium_display||"", movement:d.style_title||"",
+    venue:"Art Institute of Chicago", city:"Chicago", country:"USA",
+    image:`https://www.artic.edu/iiif/2/${d.image_id}/full/600,/0/default.jpg`,
+    thumb:`https://www.artic.edu/iiif/2/${d.image_id}/full/200,/0/default.jpg`
+  }));
+}
+async function srcCMA(q){
+  const j=await fetchJSON(`https://openaccess-api.clevelandart.org/api/artworks/?q=${encodeURIComponent(q)}&limit=8&has_image=1`);
+  return (j.data||[]).filter(d=>d.title&&d.images&&d.images.web).map(d=>({
+    source:"Cleveland Museum of Art", title:d.title,
+    artist:cleanArtist((d.creators&&d.creators[0]&&(d.creators[0].description||d.creators[0].name))||""),
+    year:d.creation_date||"", medium:d.technique||"", movement:(d.culture&&d.culture[0])||"",
+    venue:"Cleveland Museum of Art", city:"Cleveland", country:"USA",
+    image:d.images.web.url, thumb:d.images.web.url
+  }));
+}
+async function srcMet(q){
+  const s=await fetchJSON(`https://collectionapi.metmuseum.org/public/collection/v1/search?q=${encodeURIComponent(q)}&hasImages=true`,8000);
+  const ids=(s.objectIDs||[]).slice(0,6);
+  if(!ids.length) return [];
+  const objs=await Promise.allSettled(ids.map(id=>fetchJSON(`https://collectionapi.metmuseum.org/public/collection/v1/objects/${id}`,8000)));
+  return objs.filter(o=>o.status==="fulfilled"&&o.value&&o.value.title&&o.value.primaryImageSmall).map(o=>{const d=o.value;return{
+    source:"The Metropolitan Museum of Art", title:d.title, artist:cleanArtist(d.artistDisplayName||""),
+    year:d.objectDate||"", medium:d.medium||"", movement:d.classification||d.culture||"",
+    venue:"The Metropolitan Museum of Art", city:"New York", country:"USA",
+    image:d.primaryImage||d.primaryImageSmall, thumb:d.primaryImageSmall
+  };});
+}
+async function srcWiki(artist, title){
+  const esc2=s=>String(s||"").replace(/[\\"]/g," ").trim();
+  artist=esc2(artist); title=esc2(title);
+  // pick what drives the entity search, and whether to filter
+  let searchTerm, artistFilter="";
+  if(title){ searchTerm=title; if(artist) artistFilter=`?item wdt:P170 ?cf . ?cf rdfs:label ?cfl . FILTER(LANG(?cfl)="en") FILTER(CONTAINS(LCASE(?cfl), "${artist.toLowerCase()}")) .`; }
+  else { searchTerm=artist; artistFilter=`?item wdt:P170 ?cre0 . ?cre0 rdfs:label ?cre0l . FILTER(LANG(?cre0l)="en") FILTER(CONTAINS(LCASE(?cre0l), "${artist.toLowerCase()}")) .`; }
+  const sparql=`SELECT ?item ?itemLabel ?creatorLabel ?image ?date ?movementLabel ?genreLabel ?materialLabel ?collectionLabel ?locLabel ?cityLabel ?countryLabel WHERE {
+    SERVICE wikibase:mwapi {
+      bd:serviceParam wikibase:api "EntitySearch" . bd:serviceParam wikibase:endpoint "www.wikidata.org" .
+      bd:serviceParam mwapi:search "${searchTerm}" . bd:serviceParam mwapi:language "en" .
+      ?item wikibase:apiOutputItem mwapi:item .
+    }
+    ?item wdt:P18 ?image .
+    ${artistFilter}
+    OPTIONAL { ?item wdt:P170 ?creator . }
+    OPTIONAL { ?item wdt:P571 ?date . }
+    OPTIONAL { ?item wdt:P135 ?movement . }
+    OPTIONAL { ?item wdt:P136 ?genre . }
+    OPTIONAL { ?item wdt:P186 ?material . }
+    OPTIONAL { ?item wdt:P195 ?collection . OPTIONAL { ?collection wdt:P17 ?country . } OPTIONAL { ?collection wdt:P131 ?city . } }
+    OPTIONAL { ?item wdt:P276 ?loc . }
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul,fr,de,es,it" . }
+  } LIMIT 20`;
+  const j=await fetchJSON("https://query.wikidata.org/sparql?format=json&query="+encodeURIComponent(sparql),14000);
+  const rows=(j.results&&j.results.bindings)||[], seen=new Set(), out=[];
+  const v=(b,k)=>(b[k]&&b[k].value)||"";
+  rows.forEach(b=>{
+    const id=b.item&&b.item.value; if(!id||seen.has(id)) return; seen.add(id);
+    const img=v(b,"image").replace(/^http:/,"https:");
+    const title2=v(b,"itemLabel");
+    if(!img||!title2||/^Q\d+$/.test(title2)) return;
+    let y=""; if(b.date){ const m=String(b.date.value).match(/^(-?)0*(\d+)/); if(m) y=m[1]?m[2]+" BCE":m[2]; }
+    const venue=v(b,"collectionLabel")||v(b,"locLabel");
+    const cityRaw=v(b,"cityLabel")||v(b,"locLabel");
+    out.push({ source:"Wikidata", title:title2, artist:v(b,"creatorLabel"),
+      year:y, medium:v(b,"materialLabel"), movement:v(b,"movementLabel")||v(b,"genreLabel"),
+      venue, city:snapCity(cityRaw), country:snapCountry(v(b,"countryLabel")),
+      image:img+"?width=600", thumb:img+"?width=200" });
+  });
+  return out;
+}
+async function runLookup(){
+  const artist=$("lkArtist").value.trim(), title=$("lkTitle").value.trim();
+  if(!artist&&!title){ setLookupState("need"); return; }
+  setLookupState("loading");
+  let results=[], ok=false;
+  try{ results=await srcWiki(artist,title); ok=true; }catch(e){ ok=false; }
+  const seen=new Set();
+  results=results.filter(r=>{ if(!r.thumb) return false; const k=norm(r.title)+"|"+norm(r.artist); if(seen.has(k)) return false; seen.add(k); return true; });
+  if(!ok){ setLookupState("error"); return; }
+  if(!results.length){ setLookupState("empty"); return; }
+  state.lookupResults=results; renderLookupResults(results); setLookupState("results");
+}
+function renderLookupResults(list){
+  $("lkResults").innerHTML=list.map((r,i)=>`<button class="res-card" data-r="${i}">
+    <img class="res-thumb" src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+    <div class="res-body"><div class="res-t">${esc(r.title)}</div><div class="res-a">${esc(r.artist||"Unknown")}</div>
+    <div class="res-d">${esc([r.year,r.medium].filter(Boolean).join(" · "))}</div><div class="res-src">${esc(r.source)}</div></div>
+  </button>`).join("");
+  $("lkResults").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>useResult(list[+b.dataset.r]));
+}
+function useResult(r){
+  $("f-title").value=r.title||""; $("f-title").style.borderColor="";
+  $("f-artist").value=r.artist||""; $("f-year").value=r.year||"";
+  $("f-movement").value=r.movement||""; $("f-medium").value=r.medium||"";
+  $("f-venue").value=r.venue||""; $("f-city").value=r.city||""; $("f-country").value=r.country||"";
+  $("f-image").value=r.image||""; updateImgPreview();
+  $("lkResults").innerHTML=""; $("lkArtist").value=""; $("lkTitle").value="";
+  const m=$("lkMsg"); m.style.display="block"; m.innerHTML=`Filled from <b>${esc(r.source)}</b> · edit anything, then Save.`;
+  $("f-title").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function setLookupState(s){
+  const m=$("lkMsg"), go=$("lkGo"); go.disabled=(s==="loading");
+  if(s==="loading"){ m.style.display="block"; m.innerHTML=`<span class="lk-spin"></span> Searching Wikidata…`; $("lkResults").innerHTML=""; }
+  else if(s==="need"){ m.style.display="block"; m.innerHTML=`Type an artist, a title, or both — then Search.`; }
+  else if(s==="error"){ m.style.display="block"; m.innerHTML=`Couldn’t reach Wikidata from here. This usually means the window the app is running in is blocking outside connections. The fix: <b>save this file and open it directly in your phone or computer’s browser</b> (Safari/Chrome), where it has full network access. You can always enter a work by hand below in the meantime.`; }
+  else if(s==="empty"){ m.style.display="block"; m.innerHTML=`No matches. Try a different spelling, or just enter it manually below.`; }
+  else if(s==="results"){ m.style.display="block"; m.innerHTML=`${state.lookupResults.length} ${state.lookupResults.length===1?'result':'results'} · tap one to fill the form.`; }
+  else { m.style.display="none"; m.innerHTML=""; }
+}
+function updateImgPreview(){
+  const v=$("f-image").value.trim(), p=$("imgPreview");
+  if(v){ p.src=v; p.classList.add("show"); p.onerror=()=>p.classList.remove("show"); }
+  else { p.classList.remove("show"); p.removeAttribute("src"); }
+}
+
+/* ---------- backup: export / import-merge ---------- */
+function exportBackup(){
+  const data={ app:"the-collection", version:3, exported:new Date().toISOString(), profiles:state.profiles, artworks:state.artworks };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob), a=document.createElement("a");
+  const d=new Date().toISOString().slice(0,10);
+  a.href=url; a.download=`the-collection-${d}.json`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $("footHint").textContent="Saved a backup file to your device.";
+}
+function importBackup(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    let data; try{ data=JSON.parse(reader.result); }catch(e){ $("footHint").textContent="That file isn’t a valid backup."; return; }
+    const inProfiles=Array.isArray(data.profiles)?data.profiles:[], inArt=Array.isArray(data.artworks)?data.artworks:[];
+    if(!inArt.length&&!inProfiles.length){ $("footHint").textContent="No entries found in that file."; return; }
+    if(!confirm(`Merge ${inArt.length} works and ${inProfiles.length} profiles into this device? Existing entries are kept; matching ones are updated.`)) return;
+    // merge profiles by id
+    inProfiles.forEach(p=>{ if(p&&p.id&&!state.profiles.find(x=>x.id===p.id)) state.profiles.push(p); });
+    // merge artworks by id; preserve both people's favourites & notes
+    let added=0, updated=0;
+    inArt.forEach(na=>{
+      if(!na||!na.id){ return; }
+      ensureShape(na);
+      const ex=state.artworks.find(x=>x.id===na.id);
+      if(ex){
+        ensureShape(ex);
+        const favorites=Object.assign({},ex.favorites,na.favorites);
+        const pnotes=Object.assign({},na.pnotes,ex.pnotes); // keep local notes on conflict
+        Object.assign(ex,na,{favorites,pnotes});
+        updated++;
+      } else { state.artworks.push(na); added++; }
+    });
+    if(!state.activeId&&state.profiles.length) state.activeId=state.profiles[0].id;
+    state.artworks.forEach(ensureShape);
+    queueSave(); saveActive(); renderProfileBar(); render();
+    $("footHint").textContent=`Merged: ${added} added, ${updated} updated.`;
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- toast ---------- */
+let toastTimer=null;
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2700); }
+
+/* ---------- events ---------- */
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{ state.tab=t.dataset.tab; state.filters={favOnly:false,movement:null,artist:null,city:null,country:null,tag:null}; state.search=""; $("search").value=""; render(); });
+$("search").oninput=(e)=>{ state.search=e.target.value; render(); };
+$("sort").onchange=(e)=>{ state.sort=e.target.value; render(); };
+$("addBtn").onclick=()=>openModal(null);
+$("whoPill").onclick=()=>{ state.profiles.length?openProfileMenu():openSetup(); };
+$("cancelBtn").onclick=closeModal; $("saveBtn").onclick=saveModal;
+$("delLink").onclick=()=>{ if(state.editingId&&confirm("Delete this entry permanently?")) deleteArtwork(state.editingId); };
+$("overlay").onclick=(e)=>{ if(e.target===$("overlay")) closeModal(); };
+$("overlay2").onclick=(e)=>{ if(e.target===$("overlay2")) close2(); };
+$("f-tags").onkeydown=(e)=>{ if(e.key==="Enter"||e.key===","){ e.preventDefault(); addTagFromInput(); } else if(e.key==="Backspace"&&!e.target.value&&state.formTags.length){ state.formTags.pop(); renderTagPills(); } };
+$("f-tags").onblur=addTagFromInput;
+$("f-title").oninput=()=>{ $("f-title").style.borderColor=""; };
+$("lkGo").onclick=runLookup;
+$("lkArtist").onkeydown=$("lkTitle").onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); runLookup(); } };
+$("exportBtn").onclick=exportBackup;
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=(e)=>{ const f=e.target.files&&e.target.files[0]; if(f) importBackup(f); e.target.value=""; };
+$("f-image").oninput=updateImgPreview;
+document.addEventListener("keydown",(e)=>{ if(e.key==="Escape"){ closeModal(); close2(); closeMenu(); } });
+
+/* ---------- init ---------- */
+(async function init(){
+  setSave("Loading…");
+  await loadCollection();
+  if(state.profiles.length){ if(!state.activeId||!state.profiles.find(p=>p.id===state.activeId)) state.activeId=state.profiles[0].id; migrateLegacy(); }
+  const mode=storageMode();
+  if(mode==="none"){ setSave("Not saving — private mode?"); toast("This browser is blocking storage, so entries won’t be kept. Turn off Private Browsing to save."); }
+  else setSave("Saved");
+  renderProfileBar(); render();
+  if(!state.profiles.length) openSetup();
+})();
+</script>
+</body>
+</html>
