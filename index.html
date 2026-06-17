@@ -886,18 +886,13 @@ async function srcMet(q){
 async function srcWiki(artist, title){
   const esc2=s=>String(s||"").replace(/[\\"]/g," ").trim();
   artist=esc2(artist); title=esc2(title);
-  // pick what drives the entity search, and whether to filter
-  let searchTerm, artistFilter="";
-  if(title){ searchTerm=title; if(artist) artistFilter=`?item wdt:P170 ?cf . ?cf rdfs:label ?cfl . FILTER(LANG(?cfl)="en") FILTER(CONTAINS(LCASE(?cfl), "${artist.toLowerCase()}")) .`; }
-  else { searchTerm=artist; artistFilter=`?item wdt:P170 ?cre0 . ?cre0 rdfs:label ?cre0l . FILTER(LANG(?cre0l)="en") FILTER(CONTAINS(LCASE(?cre0l), "${artist.toLowerCase()}")) .`; }
-  const sparql=`SELECT ?item ?itemLabel ?creatorLabel ?image ?date ?movementLabel ?genreLabel ?materialLabel ?collectionLabel ?locLabel ?cityLabel ?countryLabel WHERE {
+  const buildQuery=term=>`SELECT ?item ?itemLabel ?creatorLabel ?image ?date ?movementLabel ?genreLabel ?materialLabel ?collectionLabel ?locLabel ?cityLabel ?countryLabel WHERE {
     SERVICE wikibase:mwapi {
       bd:serviceParam wikibase:api "EntitySearch" . bd:serviceParam wikibase:endpoint "www.wikidata.org" .
-      bd:serviceParam mwapi:search "${searchTerm}" . bd:serviceParam mwapi:language "en" .
+      bd:serviceParam mwapi:search "${term}" . bd:serviceParam mwapi:language "en" .
       ?item wikibase:apiOutputItem mwapi:item .
     }
     ?item wdt:P18 ?image .
-    ${artistFilter}
     OPTIONAL { ?item wdt:P170 ?creator . }
     OPTIONAL { ?item wdt:P571 ?date . }
     OPTIONAL { ?item wdt:P135 ?movement . }
@@ -906,15 +901,21 @@ async function srcWiki(artist, title){
     OPTIONAL { ?item wdt:P195 ?collection . OPTIONAL { ?collection wdt:P17 ?country . } OPTIONAL { ?collection wdt:P131 ?city . } }
     OPTIONAL { ?item wdt:P276 ?loc . }
     SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul,fr,de,es,it" . }
-  } LIMIT 20`;
-  const j=await fetchJSON("https://query.wikidata.org/sparql?format=json&query="+encodeURIComponent(sparql),14000);
-  const rows=(j.results&&j.results.bindings)||[], seen=new Set(), out=[];
+  } LIMIT 30`;
+  const terms=title ? (artist ? [title,artist] : [title]) : [artist];
+  const allBindings=(await Promise.all(terms.map(t=>
+    fetchJSON("https://query.wikidata.org/sparql?format=json&query="+encodeURIComponent(buildQuery(t)),14000)
+      .then(j=>(j.results&&j.results.bindings)||[]).catch(()=>[])
+  ))).flat();
+  const seen=new Set(), rows=[];
+  allBindings.forEach(b=>{ const id=b.item&&b.item.value; if(!id||seen.has(id)) return; seen.add(id); rows.push(b); });
   const v=(b,k)=>(b[k]&&b[k].value)||"";
+  const out=[];
   rows.forEach(b=>{
-    const id=b.item&&b.item.value; if(!id||seen.has(id)) return; seen.add(id);
     const img=v(b,"image").replace(/^http:/,"https:");
     const title2=v(b,"itemLabel");
     if(!img||!title2||/^Q\d+$/.test(title2)) return;
+    if(artist && !(v(b,"creatorLabel")||"").toLowerCase().includes(artist.toLowerCase())) return;
     let y=""; if(b.date){ const m=String(b.date.value).match(/^(-?)0*(\d+)/); if(m) y=m[1]?m[2]+" BCE":m[2]; }
     const venue=v(b,"collectionLabel")||v(b,"locLabel");
     const cityRaw=v(b,"cityLabel")||v(b,"locLabel");
